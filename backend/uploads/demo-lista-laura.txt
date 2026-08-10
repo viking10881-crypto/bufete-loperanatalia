@@ -1,0 +1,11 @@
+DOCUMENTO DE DEMOSTRACIÓN — LISTA DE REQUISITOS
+
+Cliente: Laura Gómez
+Área: Derecho civil y contratos
+
+- Documento de identidad
+- Copia del contrato
+- Comunicaciones relacionadas
+- Soportes de pago
+
+Contenido ficticio preparado exclusivamente para la demostración del sistema.

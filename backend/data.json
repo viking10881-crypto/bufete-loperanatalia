@@ -1,0 +1,260 @@
+{
+  "appointments": [
+    {
+      "id": "cita-carla-01",
+      "client": "Carla Ruiz",
+      "email": "carla.ruiz@mail.com",
+      "phone": "+57 300 123 4567",
+      "service": "Derecho de familia",
+      "servicePrice": 80000,
+      "date": "2026-07-28",
+      "time": "15:00",
+      "modality": "virtual",
+      "status": "pagado",
+      "meetLink": "https://meet.google.com/abc-defg-hij"
+    },
+    {
+      "id": "cita-jorge-01",
+      "client": "Jorge Peña",
+      "email": "jorge.pena@mail.com",
+      "phone": "+57 301 555 2233",
+      "service": "Derecho laboral",
+      "servicePrice": 80000,
+      "date": "2026-07-27",
+      "time": "10:00",
+      "modality": "presencial",
+      "status": "pendiente",
+      "meetLink": null
+    },
+    {
+      "id": "cita-laura-01",
+      "client": "Laura Gómez",
+      "email": "laura.gomez@mail.com",
+      "phone": "+57 302 987 1122",
+      "service": "Derecho civil y contratos",
+      "servicePrice": 90000,
+      "date": "2026-07-29",
+      "time": "11:00",
+      "modality": "virtual",
+      "status": "pagado",
+      "meetLink": "https://meet.google.com/klm-nopq-rst"
+    },
+    {
+      "id": "cita-andres-01",
+      "client": "Andrés Salas",
+      "email": "andres.salas@mail.com",
+      "phone": "+57 304 456 7788",
+      "service": "Consulta general",
+      "servicePrice": 60000,
+      "date": "2026-07-30",
+      "time": "09:00",
+      "modality": "presencial",
+      "status": "pagado",
+      "meetLink": null
+    },
+    {
+      "id": "cita-camila-01",
+      "client": "Camila Torres",
+      "email": "camila.torres@mail.com",
+      "phone": "+57 315 440 8821",
+      "service": "Derecho de familia",
+      "servicePrice": 80000,
+      "date": "2026-08-03",
+      "time": "14:00",
+      "modality": "virtual",
+      "status": "pendiente",
+      "meetLink": null
+    },
+    {
+      "id": "cita-carla-hist",
+      "client": "Carla Ruiz",
+      "email": "carla.ruiz@mail.com",
+      "phone": "+57 300 123 4567",
+      "service": "Consulta general",
+      "servicePrice": 60000,
+      "date": "2026-06-10",
+      "time": "10:00",
+      "modality": "presencial",
+      "status": "completada",
+      "meetLink": null
+    },
+    {
+      "id": "pj6F1-tdBgZObJU1EYN4O",
+      "client": "diego londoño",
+      "email": "diego@gmail.com",
+      "phone": "3006942126",
+      "service": "Derecho laboral",
+      "servicePrice": 80000,
+      "date": "2026-07-31",
+      "time": "10:00",
+      "modality": "virtual",
+      "status": "pagado",
+      "meetLink": "https://meet.google.com/demo-pj6F1-t"
+    },
+    {
+      "id": "clsvv90KR6f-q-RCNpzRK",
+      "client": "lisney romero",
+      "email": "lisney@gmail.com",
+      "phone": "3002134567",
+      "service": "Consulta general",
+      "servicePrice": 60000,
+      "date": "2026-07-29",
+      "time": "11:00",
+      "modality": "presencial",
+      "status": "pagado",
+      "meetLink": null
+    }
+  ],
+  "clients": [
+    {
+      "id": "cliente-carla",
+      "name": "Carla Ruiz",
+      "email": "carla.ruiz@mail.com",
+      "phone": "+57 300 123 4567",
+      "totalPaid": 140000,
+      "appointments": 2
+    },
+    {
+      "id": "cliente-jorge",
+      "name": "Jorge Peña",
+      "email": "jorge.pena@mail.com",
+      "phone": "+57 301 555 2233",
+      "totalPaid": 0,
+      "appointments": 1
+    },
+    {
+      "id": "cliente-laura",
+      "name": "Laura Gómez",
+      "email": "laura.gomez@mail.com",
+      "phone": "+57 302 987 1122",
+      "totalPaid": 180000,
+      "appointments": 2
+    },
+    {
+      "id": "cliente-andres",
+      "name": "Andrés Salas",
+      "email": "andres.salas@mail.com",
+      "phone": "+57 304 456 7788",
+      "totalPaid": 60000,
+      "appointments": 1
+    },
+    {
+      "id": "cliente-camila",
+      "name": "Camila Torres",
+      "email": "camila.torres@mail.com",
+      "phone": "+57 315 440 8821",
+      "totalPaid": 0,
+      "appointments": 1
+    },
+    {
+      "id": "9GqC29MHsoc-dStxaBgHg",
+      "name": "diego londoño",
+      "email": "diego@gmail.com",
+      "phone": "3006942126",
+      "totalPaid": 80000,
+      "appointments": 1
+    },
+    {
+      "id": "8CVKFCZW1Lv1OA6RVqQEj",
+      "name": "lisney romero",
+      "email": "lisney@gmail.com",
+      "phone": "3002134567",
+      "totalPaid": 60000,
+      "appointments": 1
+    }
+  ],
+  "payments": [
+    {
+      "id": "PAG-1042",
+      "client": "Carla Ruiz",
+      "service": "Derecho de familia",
+      "amount": 80000,
+      "date": "2026-07-22",
+      "method": "Mercado Pago · Tarjeta",
+      "status": "aprobado"
+    },
+    {
+      "id": "PAG-1011",
+      "client": "Carla Ruiz",
+      "service": "Consulta general",
+      "amount": 60000,
+      "date": "2026-06-08",
+      "method": "Mercado Pago · PSE",
+      "status": "aprobado"
+    },
+    {
+      "id": "PAG-1043",
+      "client": "Laura Gómez",
+      "service": "Derecho civil y contratos",
+      "amount": 90000,
+      "date": "2026-07-21",
+      "method": "Mercado Pago · PSE",
+      "status": "aprobado"
+    },
+    {
+      "id": "PAG-1044",
+      "client": "Andrés Salas",
+      "service": "Consulta general",
+      "amount": 60000,
+      "date": "2026-07-20",
+      "method": "Mercado Pago · Nequi",
+      "status": "aprobado"
+    },
+    {
+      "id": "PAG-1045",
+      "client": "Jorge Peña",
+      "service": "Derecho laboral",
+      "amount": 80000,
+      "date": "2026-07-25",
+      "method": "Mercado Pago · Tarjeta",
+      "status": "pendiente"
+    },
+    {
+      "id": "DEMO-pj6F1-",
+      "client": "diego londoño",
+      "service": "Derecho laboral",
+      "amount": 80000,
+      "date": "2026-07-27",
+      "method": "Pago simulado · Demo",
+      "status": "aprobado"
+    },
+    {
+      "id": "DEMO-clsvv9",
+      "client": "lisney romero",
+      "service": "Consulta general",
+      "amount": 60000,
+      "date": "2026-07-27",
+      "method": "Pago simulado · Demo",
+      "status": "aprobado"
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc-carla-poder",
+      "clientEmail": "carla.ruiz@mail.com",
+      "uploadedBy": "Natalia López",
+      "fileName": "Poder especial - Carla Ruiz.txt",
+      "storedName": "demo-poder-carla.txt",
+      "size": 484,
+      "date": "2026-07-20"
+    },
+    {
+      "id": "doc-carla-caso",
+      "clientEmail": "carla.ruiz@mail.com",
+      "uploadedBy": "carla.ruiz@mail.com",
+      "fileName": "Resumen del caso.txt",
+      "storedName": "demo-resumen-carla.txt",
+      "size": 356,
+      "date": "2026-07-18"
+    },
+    {
+      "id": "doc-laura-contrato",
+      "clientEmail": "laura.gomez@mail.com",
+      "uploadedBy": "Natalia López",
+      "fileName": "Lista de documentos requeridos.txt",
+      "storedName": "demo-lista-laura.txt",
+      "size": 301,
+      "date": "2026-07-19"
+    }
+  ]
+}

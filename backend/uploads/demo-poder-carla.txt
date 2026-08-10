@@ -1,0 +1,9 @@
+DOCUMENTO DE DEMOSTRACIÓN — PODER ESPECIAL
+
+Cliente: Carla Ruiz
+Abogada: Natalia López
+Asunto: Consulta de derecho de familia
+
+Este archivo es únicamente un ejemplo para demostrar el flujo de documentos del portal. No tiene validez jurídica ni contiene información real.
+
+El cliente puede descargar los documentos enviados por la abogada y también cargar sus propios archivos desde la sección Documentos.
