@@ -10,6 +10,7 @@ export default function Footer() {
           <span>Medellín, Colombia</span>
           <span>contacto@natalialopez.legal</span>
           <span>+57 300 000 0000</span>
+          <span className="text-xs text-paper/40 mt-2">Sitio demostrativo · 2026</span>
         </div>
       </div>
     </footer>
