@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 @theme {
   --font-display: 'Fraunces', serif;
@@ -18,16 +20,101 @@
   --color-wine-bg: #F6E8E4;
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-}
-
 .font-display {
   font-family: var(--font-display);
 }
 
 .font-mono {
   font-family: var(--font-mono);
+}
+
+@theme inline {
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Tokens de shadcn mapeados a la identidad del despacho (tinta, papel, latón,
+   oliva, vino) en vez de la paleta gris genérica, para que los componentes
+   nuevos se vean como parte del mismo sitio. */
+:root {
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: #ffffff;
+  --card-foreground: var(--color-ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-ink);
+  --primary-foreground: var(--color-paper);
+  --secondary: var(--color-paper-dim);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-paper-dim);
+  --muted-foreground: color-mix(in srgb, var(--color-ink) 55%, transparent);
+  --accent: var(--color-brass);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-wine);
+  --border: color-mix(in srgb, var(--color-ink) 15%, transparent);
+  --input: color-mix(in srgb, var(--color-ink) 20%, transparent);
+  --ring: var(--color-brass);
+  --chart-1: var(--color-brass);
+  --chart-2: var(--color-olive);
+  --chart-3: var(--color-wine);
+  --chart-4: var(--color-ink-light);
+  --chart-5: var(--color-brass-dark);
+  --radius: 0.125rem;
+  --sidebar: var(--color-paper-dim);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-primary: var(--color-ink);
+  --sidebar-primary-foreground: var(--color-paper);
+  --sidebar-accent: var(--color-brass);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: color-mix(in srgb, var(--color-ink) 15%, transparent);
+  --sidebar-ring: var(--color-brass);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
 }

@@ -1,22 +1,34 @@
 import { Router } from 'express'
 import { nanoid } from 'nanoid'
 import multer from 'multer'
+import crypto from 'crypto'
 import path from 'path'
-import { fileURLToPath } from 'url'
 import { db } from './db.js'
 import { createPreference } from './mercadopago.js'
 import { createMeetLink } from './meet.js'
+import { requireAdmin, requireAdminOrSelf } from './auth.js'
+import { uploadsDir } from './uploadsDir.js'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const uploadsDir = path.join(__dirname, '..', 'uploads')
+const ALLOWED_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png'])
 
 const storage = multer.diskStorage({
   destination: uploadsDir,
   filename: (req, file, cb) => {
-    cb(null, `${nanoid()}-${file.originalname}`)
+    // Nunca usar el nombre original en la ruta de destino: evita path traversal
+    // (ej. "../../etc/passwd") y caracteres inválidos. Solo se conserva la extensión.
+    const ext = path.extname(file.originalname).toLowerCase()
+    cb(null, `${nanoid()}${ALLOWED_EXTENSIONS.has(ext) ? ext : ''}`)
   },
 })
-const upload = multer({ storage, limits: { fileSize: 15 * 1024 * 1024 } })
+const upload = multer({
+  storage,
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase()
+    if (!ALLOWED_EXTENSIONS.has(ext)) return cb(new Error('Tipo de archivo no permitido'))
+    cb(null, true)
+  },
+})
 
 export const router = Router()
 
@@ -94,9 +106,42 @@ router.post('/bookings', async (req, res) => {
   }
 })
 
+// Verifica la firma del webhook de Mercado Pago (HMAC-SHA256) cuando MP_WEBHOOK_SECRET
+// está configurado. Sin esto, cualquiera podría falsificar una notificación de pago.
+// https://www.mercadopago.com.co/developers/es/docs/your-integrations/notifications/webhooks
+function isValidMercadoPagoSignature(req) {
+  const secret = process.env.MP_WEBHOOK_SECRET
+  if (!secret) return true // Sin secreto configurado (demo/dev): no se puede verificar.
+
+  const signatureHeader = req.headers['x-signature']
+  const requestId = req.headers['x-request-id']
+  const dataId = req.query['data.id']
+  if (!signatureHeader || !requestId || !dataId) return false
+
+  const parts = Object.fromEntries(
+    signatureHeader.split(',').map((p) => p.trim().split('=').map((s) => s.trim()))
+  )
+  const { ts, v1 } = parts
+  if (!ts || !v1) return false
+
+  const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`
+  const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex')
+
+  try {
+    return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(v1, 'hex'))
+  } catch {
+    return false
+  }
+}
+
 // Webhook de Mercado Pago: confirma el pago y genera el link de Meet si aplica
 router.post('/mercadopago/webhook', async (req, res) => {
   try {
+    if (!isValidMercadoPagoSignature(req)) {
+      console.warn('Webhook de Mercado Pago rechazado: firma inválida')
+      return res.sendStatus(401)
+    }
+
     const bookingId = req.query.booking || req.body?.data?.external_reference
     if (!bookingId) return res.sendStatus(200)
 
@@ -136,7 +181,7 @@ router.post('/mercadopago/webhook', async (req, res) => {
 })
 
 // Notificaciones de eventos urgentes: citas próximas (24h) y pagos pendientes
-router.get('/notifications', async (req, res) => {
+router.get('/notifications', requireAdmin, async (req, res) => {
   await db.read()
   const { appointments } = db.data
 
@@ -179,7 +224,7 @@ router.get('/notifications', async (req, res) => {
 })
 
 // Estadísticas para el panel de la abogada
-router.get('/stats', async (req, res) => {
+router.get('/stats', requireAdmin, async (req, res) => {
   await db.read()
   const { appointments, clients, payments } = db.data
 
@@ -212,23 +257,24 @@ router.get('/stats', async (req, res) => {
 })
 
 // Lecturas para el panel admin
-router.get('/appointments', async (req, res) => {
+router.get('/appointments', requireAdmin, async (req, res) => {
   await db.read()
   res.json(db.data.appointments)
 })
 
-router.get('/clients', async (req, res) => {
+router.get('/clients', requireAdmin, async (req, res) => {
   await db.read()
-  res.json(db.data.clients)
+  // Nunca exponer el hash de contraseña de los clientes al panel admin.
+  res.json(db.data.clients.map(({ passwordHash, ...client }) => client))
 })
 
-router.get('/payments', async (req, res) => {
+router.get('/payments', requireAdmin, async (req, res) => {
   await db.read()
   res.json(db.data.payments)
 })
 
 // Documentos del caso: subida, listado por cliente (portal) y listado completo (admin)
-router.post('/documents', upload.single('file'), async (req, res) => {
+router.post('/documents', upload.single('file'), requireAdminOrSelf((req) => req.body.clientEmail), async (req, res) => {
   try {
     const { clientEmail, uploadedBy } = req.body
     if (!req.file || !clientEmail) return res.status(400).json({ error: 'Datos incompletos' })
@@ -251,8 +297,8 @@ router.post('/documents', upload.single('file'), async (req, res) => {
   }
 })
 
-// Listado para el admin: todos los documentos, agrupables por cliente
-router.get('/documents', async (req, res) => {
+// Listado: la administradora ve todo; un cliente solo sus propios documentos.
+router.get('/documents', requireAdminOrSelf((req) => req.query.email), async (req, res) => {
   await db.read()
   const { email } = req.query
   const docs = email
@@ -261,9 +307,19 @@ router.get('/documents', async (req, res) => {
   res.json(docs)
 })
 
-router.get('/documents/:id/download', async (req, res) => {
+async function lookupDoc(req, res, next) {
   await db.read()
   const doc = db.data.documents.find((d) => d.id === req.params.id)
   if (!doc) return res.sendStatus(404)
-  res.download(path.join(uploadsDir, doc.storedName), doc.fileName)
-})
+  req.doc = doc
+  next()
+}
+
+router.get(
+  '/documents/:id/download',
+  lookupDoc,
+  requireAdminOrSelf((req) => req.doc.clientEmail),
+  (req, res) => res.download(path.join(uploadsDir, req.doc.storedName), req.doc.fileName)
+)
+
+export const __testing = { isValidMercadoPagoSignature }

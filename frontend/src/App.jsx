@@ -1,4 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { Toaster } from '@/components/ui/sonner'
 import PublicLayout from './components/public/PublicLayout'
 import Home from './pages/public/Home'
 import Services from './pages/public/Services'
@@ -27,49 +29,52 @@ import ClientBooking from './pages/client/ClientBooking'
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<PublicLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/servicios" element={<Services />} />
-          <Route path="/agendar" element={<Booking />} />
-          <Route path="/confirmacion" element={<Confirmation />} />
-        </Route>
+    <TooltipProvider>
+      <Toaster position="top-right" richColors />
+      <BrowserRouter>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/servicios" element={<Services />} />
+            <Route path="/agendar" element={<Booking />} />
+            <Route path="/confirmacion" element={<Confirmation />} />
+          </Route>
 
-        <Route path="/admin/login" element={<Login />} />
-        <Route
-          path="/admin"
-          element={
-            <RequireAuth>
-              <AdminLayout />
-            </RequireAuth>
-          }
-        >
-          <Route index element={<Dashboard />} />
-          <Route path="citas" element={<Appointments />} />
-          <Route path="clientes" element={<Clients />} />
-          <Route path="documentos" element={<AdminDocuments />} />
-          <Route path="pagos" element={<Payments />} />
-          <Route path="reportes" element={<Reports />} />
-        </Route>
+          <Route path="/admin/login" element={<Login />} />
+          <Route
+            path="/admin"
+            element={
+              <RequireAuth>
+                <AdminLayout />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Dashboard />} />
+            <Route path="citas" element={<Appointments />} />
+            <Route path="clientes" element={<Clients />} />
+            <Route path="documentos" element={<AdminDocuments />} />
+            <Route path="pagos" element={<Payments />} />
+            <Route path="reportes" element={<Reports />} />
+          </Route>
 
-        <Route path="/portal/login" element={<ClientLogin />} />
-        <Route
-          path="/portal"
-          element={
-            <RequireClientAuth>
-              <ClientLayout />
-            </RequireClientAuth>
-          }
-        >
-          <Route index element={<ClientDashboard />} />
-          <Route path="citas" element={<ClientAppointments />} />
-          <Route path="agendar" element={<ClientBooking />} />
-          <Route path="documentos" element={<ClientDocuments />} />
-          <Route path="pagos" element={<ClientPayments />} />
-          <Route path="videollamada" element={<ClientVideoRoom />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+          <Route path="/portal/login" element={<ClientLogin />} />
+          <Route
+            path="/portal"
+            element={
+              <RequireClientAuth>
+                <ClientLayout />
+              </RequireClientAuth>
+            }
+          >
+            <Route index element={<ClientDashboard />} />
+            <Route path="citas" element={<ClientAppointments />} />
+            <Route path="agendar" element={<ClientBooking />} />
+            <Route path="documentos" element={<ClientDocuments />} />
+            <Route path="pagos" element={<ClientPayments />} />
+            <Route path="videollamada" element={<ClientVideoRoom />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </TooltipProvider>
   )
 }

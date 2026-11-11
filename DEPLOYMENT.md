@@ -18,6 +18,15 @@ el frontend.
    - `PUBLIC_APP_URL`: la misma URL de Vercel.
    - `PUBLIC_API_URL`: URL del servicio de Render, por ejemplo
      `https://bufete-lopera-natalia-api.onrender.com`.
+   - `JWT_SECRET`: **obligatoria, el servidor no arranca sin ella.** Generá una
+     con `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+   - `ADMIN_EMAIL`: el correo con el que la abogada entra al panel.
+   - `ADMIN_PASSWORD_HASH`: el hash de su contraseña. Generálo localmente con
+     `cd backend && npm run hash-password -- "la-contraseña-elegida"` y pegá
+     el resultado (nunca la contraseña en texto plano).
+   - `MP_WEBHOOK_SECRET`: solo si ya vas a usar Mercado Pago real (se obtiene
+     en el panel de Mercado Pago, sección Webhooks). Sin esto, el webhook de
+     pagos no puede verificar que la notificación sea legítima.
 4. No configures `MP_ACCESS_TOKEN` para conservar el pago simulado de la demo.
 5. Comprueba que `https://TU-SERVICIO.onrender.com/health` responda
    `{ "status": "ok" }`.

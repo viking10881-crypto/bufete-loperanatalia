@@ -1,19 +1,29 @@
 import { useEffect, useState } from 'react'
 import { Video, MapPin, ExternalLink } from 'lucide-react'
 import { fetchAppointments, fetchStats } from '../../lib/api'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 
 function StatCard({ label, value }) {
   return (
-    <div className="bg-white border border-ink/10 p-5">
-      <p className="text-xs text-ink/50 mb-2">{label}</p>
-      <p className="font-display text-2xl">{value}</p>
-    </div>
+    <Card>
+      <CardContent>
+        <p className="text-xs text-ink/50 mb-2">{label}</p>
+        <p className="font-display text-2xl">{value}</p>
+      </CardContent>
+    </Card>
   )
 }
 
 function StatusBadge({ status }) {
-  const styles = status === 'pagado' ? 'bg-olive-bg text-olive' : 'bg-wine-bg text-wine'
-  return <span className={`text-xs px-2.5 py-1 rounded-full ${styles}`}>{status}</span>
+  return (
+    <Badge className={status === 'pagado' ? 'bg-olive-bg text-olive' : 'bg-wine-bg text-wine'}>
+      {status}
+    </Badge>
+  )
 }
 
 export default function Dashboard() {
@@ -37,8 +47,19 @@ export default function Dashboard() {
       <p className="font-mono text-xs tracking-[0.25em] text-brass uppercase mb-2">Resumen</p>
       <h1 className="font-display text-3xl mb-8">Buenos días, Natalia</h1>
 
-      {error && <p className="text-wine bg-wine-bg text-sm px-4 py-3 mb-6">{error}</p>}
-      {loading && <p className="text-sm text-ink/50">Cargando…</p>}
+      {error && (
+        <Alert variant="destructive" className="mb-6">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {loading && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-20" />
+          ))}
+        </div>
+      )}
 
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
@@ -52,7 +73,7 @@ export default function Dashboard() {
       {!loading && !error && (
         <>
           <p className="text-sm font-medium mb-3">Próximas citas</p>
-          <div className="bg-white border border-ink/10 divide-y divide-ink/10">
+          <Card className="divide-y divide-ink/10 p-0 overflow-hidden">
             {appointments.length === 0 && (
               <p className="text-sm text-ink/40 px-5 py-6">Aún no hay citas registradas.</p>
             )}
@@ -70,17 +91,17 @@ export default function Dashboard() {
                 <div className="flex items-center gap-3">
                   <StatusBadge status={a.status} />
                   {a.modality === 'virtual' && a.meetLink && (
-                    <a
-                      href={a.meetLink} target="_blank" rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs bg-ink text-paper px-3 py-1.5 hover:bg-ink-light transition-colors"
+                    <Button
+                      size="sm"
+                      render={<a href={a.meetLink} target="_blank" rel="noreferrer" />}
                     >
                       <Video size={12} /> Conectarme <ExternalLink size={10} />
-                    </a>
+                    </Button>
                   )}
                 </div>
               </div>
             ))}
-          </div>
+          </Card>
         </>
       )}
     </div>

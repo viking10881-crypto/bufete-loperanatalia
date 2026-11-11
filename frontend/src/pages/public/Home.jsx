@@ -6,14 +6,14 @@ export default function Home() {
     <div>
       {/* Hero */}
       <section className="relative bg-ink text-paper overflow-hidden">
-        <img
-          src="https://images.unsplash.com/photo-1589994965851-a8f479c573a9?auto=format&fit=crop&w=1800&q=70"
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover opacity-25"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/95 to-ink/70" />
+        <span
+          aria-hidden="true"
+          className="font-display absolute -top-16 -right-6 text-[22rem] leading-none text-paper/[0.04] select-none"
+        >
+          §
+        </span>
 
-        <div className="relative max-w-6xl mx-auto px-6 py-24 grid md:grid-cols-2 gap-12 items-end">
+        <div className="relative max-w-6xl mx-auto px-6 py-24 grid md:grid-cols-[1.2fr_1fr] gap-16 items-center">
           <div>
             <p className="font-mono text-xs tracking-[0.25em] text-brass uppercase mb-6">
               Expediente abierto · Atención inmediata
@@ -21,11 +21,11 @@ export default function Home() {
             <h1 className="font-display text-4xl md:text-5xl leading-[1.15] mb-6">
               Su caso, tratado con la seriedad que merece un expediente&nbsp;bien&nbsp;llevado.
             </h1>
-            <p className="text-paper/70 text-base leading-relaxed mb-8 max-w-md">
+            <p className="text-paper/70 text-base leading-relaxed mb-10 max-w-md">
               Asesoría en derecho civil, familiar y laboral. Agende su cita presencial
               o virtual y reciba orientación clara desde el primer minuto.
             </p>
-            <div className="flex gap-4 mb-14">
+            <div className="flex gap-4">
               <Link
                 to="/agendar"
                 className="bg-brass text-ink px-6 py-3 text-sm font-medium hover:bg-brass-dark transition-colors"
@@ -39,26 +39,10 @@ export default function Home() {
                 Ver servicios
               </Link>
             </div>
-
-            {/* Trust bar */}
-            <div className="grid grid-cols-3 gap-6 border-t border-paper/15 pt-6 max-w-md">
-              <div>
-                <p className="font-display text-2xl text-brass">10+</p>
-                <p className="text-xs text-paper/50">Años de ejercicio</p>
-              </div>
-              <div>
-                <p className="font-display text-2xl text-brass">300+</p>
-                <p className="text-xs text-paper/50">Casos resueltos</p>
-              </div>
-              <div>
-                <p className="font-display text-2xl text-brass">98%</p>
-                <p className="text-xs text-paper/50">Clientes satisfechos</p>
-              </div>
-            </div>
           </div>
 
           {/* Signature element: a "case file" card */}
-          <div className="bg-paper text-ink p-8 border-l-4 border-brass shadow-2xl rotate-1 self-center">
+          <div className="relative bg-paper text-ink p-8 border-l-4 border-brass shadow-2xl">
             <p className="font-mono text-xs text-ink/50 mb-4">RADICADO · EXP-000</p>
             <p className="font-display text-xl mb-4">Consulta inicial</p>
             <dl className="space-y-2 text-sm">
@@ -108,15 +92,24 @@ export default function Home() {
 
       {/* About */}
       <section id="sobre-mi" className="bg-paper-dim">
-        <div className="max-w-6xl mx-auto px-6 py-20 grid md:grid-cols-2 gap-12 items-center">
-          <img
-            src="https://images.unsplash.com/photo-1505664194779-8beaceb93744?auto=format&fit=crop&w=1000&q=70"
-            alt="Biblioteca jurídica"
-            className="w-full h-80 object-cover"
-          />
+        <div className="max-w-6xl mx-auto px-6 py-20 grid md:grid-cols-[1fr_1.2fr] gap-12 items-start">
+          <div className="bg-white border border-ink/10 p-8">
+            <p className="font-mono text-xs text-ink/40 mb-6">FIRMA</p>
+            <p className="font-display text-2xl mb-6">Natalia López</p>
+            <dl className="space-y-3 text-sm">
+              <div className="border-b border-ink/10 pb-3">
+                <dt className="text-xs text-ink/50 mb-1">Tarjeta profesional</dt>
+                <dd className="font-mono">123.456 C.S.J.</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-ink/50 mb-1">Áreas de práctica</dt>
+                <dd>Civil · Familia · Laboral</dd>
+              </div>
+            </dl>
+          </div>
           <div>
             <p className="font-mono text-xs tracking-[0.25em] text-brass uppercase mb-3">Sobre mí</p>
-            <h2 className="font-display text-3xl mb-4">Natalia López</h2>
+            <h2 className="font-display text-3xl mb-4">Diez años acompañando casos, no expedientes</h2>
             <p className="text-ink/70 leading-relaxed">
               Con más de diez años de ejercicio, acompaño a personas y familias en
               momentos donde la claridad legal marca la diferencia. Mi trabajo combina
