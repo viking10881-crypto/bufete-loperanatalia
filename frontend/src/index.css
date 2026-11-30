@@ -85,25 +85,28 @@
   --secondary-foreground: var(--color-ink);
   --muted: var(--color-paper-dim);
   --muted-foreground: color-mix(in srgb, var(--color-ink) 55%, transparent);
-  --accent: var(--color-brass);
+  --accent: color-mix(in srgb, var(--color-brass) 16%, var(--color-paper));
   --accent-foreground: var(--color-ink);
   --destructive: var(--color-wine);
   --border: color-mix(in srgb, var(--color-ink) 15%, transparent);
   --input: color-mix(in srgb, var(--color-ink) 20%, transparent);
   --ring: var(--color-brass);
-  --chart-1: var(--color-brass);
-  --chart-2: var(--color-olive);
-  --chart-3: var(--color-wine);
-  --chart-4: var(--color-ink-light);
+  /* Paleta de gráficas: tonos de la marca con más saturación, validados para
+     daltonismo (verde, latón, azul, vino). No reutilizar como colores de estado. */
+  --chart-1: #2F7A4A;
+  --chart-2: #C08A2A;
+  --chart-3: #3A68A8;
+  --chart-4: #A8383A;
   --chart-5: var(--color-brass-dark);
-  --radius: 0.125rem;
-  --sidebar: var(--color-paper-dim);
-  --sidebar-foreground: var(--color-ink);
-  --sidebar-primary: var(--color-ink);
-  --sidebar-primary-foreground: var(--color-paper);
-  --sidebar-accent: var(--color-brass);
-  --sidebar-accent-foreground: var(--color-ink);
-  --sidebar-border: color-mix(in srgb, var(--color-ink) 15%, transparent);
+  --radius: 0.5rem;
+  /* La barra lateral (admin y portal) usa la tinta como fondo con acentos de latón. */
+  --sidebar: var(--color-ink);
+  --sidebar-foreground: var(--color-paper);
+  --sidebar-primary: var(--color-brass);
+  --sidebar-primary-foreground: var(--color-ink);
+  --sidebar-accent: color-mix(in srgb, var(--color-paper) 8%, transparent);
+  --sidebar-accent-foreground: var(--color-paper);
+  --sidebar-border: color-mix(in srgb, var(--color-paper) 10%, transparent);
   --sidebar-ring: var(--color-brass);
 }
 
@@ -115,6 +118,9 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    @apply font-sans scroll-smooth;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-brass) 35%, transparent);
   }
 }

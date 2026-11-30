@@ -1,58 +1,92 @@
 import { Link } from 'react-router-dom'
-import { Video, MapPin, CalendarPlus } from 'lucide-react'
-import { demoClient, clientAppointments } from '../../data/clientMockData'
+import { ArrowRight, CalendarDays, CalendarPlus, FileText, MapPin, Receipt, Video } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import PageHeader from '@/components/shared/PageHeader'
+import AppointmentItem from '@/components/client/AppointmentItem'
+import { demoClient, clientAppointments, clientDocuments, clientPayments } from '../../data/clientMockData'
+import { formatDate } from '@/lib/format'
 
 export default function ClientDashboard() {
   const next = clientAppointments.find((a) => a.status === 'pagado')
 
+  const shortcuts = [
+    { to: '/portal/citas', label: 'Mis citas', value: clientAppointments.length, icon: CalendarDays },
+    { to: '/portal/documentos', label: 'Documentos', value: clientDocuments.length, icon: FileText },
+    { to: '/portal/pagos', label: 'Pagos', value: clientPayments.length, icon: Receipt },
+  ]
+
   return (
     <div>
-      <p className="font-mono text-xs tracking-[0.25em] text-brass uppercase mb-2">Portal de cliente</p>
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="font-display text-3xl">Hola, {demoClient.name.split(' ')[0]}</h1>
-        <Link to="/portal/agendar" className="inline-flex items-center gap-2 border border-ink/20 bg-white px-4 py-2.5 text-sm hover:border-ink/40">
-          <CalendarPlus size={15} /> Agendar cita
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Portal de cliente"
+        title={`Hola, ${demoClient.name.split(' ')[0]}`}
+        description="Aquí encuentra el estado de sus consultas con la abogada."
+        actions={
+          <Button variant="outline" render={<Link to="/portal/agendar" />}>
+            <CalendarPlus /> Agendar cita
+          </Button>
+        }
+      />
 
       {next && (
-        <div className="bg-ink text-paper p-6 mb-8">
-          <p className="text-xs text-paper/50 mb-2">Su próxima cita</p>
-          <p className="font-display text-xl mb-4">{next.service}</p>
-          <div className="flex items-center gap-6 text-sm text-paper/70 mb-5">
-            <span className="flex items-center gap-2">
-              {next.modality === 'virtual' ? <Video size={15} /> : <MapPin size={15} />}
-              {next.modality === 'virtual' ? 'Videollamada' : 'Presencial'}
-            </span>
-            <span>{next.date} · {next.time}</span>
-          </div>
-          {next.modality === 'virtual' && (
-            <a
-              href={next.meetLink} target="_blank" rel="noreferrer"
-              className="inline-block bg-brass text-ink px-5 py-2.5 text-sm font-medium hover:bg-brass-dark transition-colors"
-            >
-              Unirse a la videollamada
-            </a>
-          )}
-        </div>
+        <Card className="relative mb-6 overflow-hidden bg-ink py-6 text-paper ring-0">
+          <span aria-hidden="true" className="pointer-events-none absolute -top-10 right-4 font-display text-[10rem] leading-none text-paper/[0.05]">§</span>
+          <CardContent className="relative flex flex-col gap-5 px-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="mb-2 font-mono text-[11px] tracking-[0.2em] text-brass uppercase">Su próxima cita</p>
+              <p className="mb-3 font-display text-2xl">{next.service}</p>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-paper/70">
+                <span className="flex items-center gap-2">
+                  {next.modality === 'virtual' ? <Video className="size-4" /> : <MapPin className="size-4" />}
+                  {next.modality === 'virtual' ? 'Videollamada' : 'Presencial'}
+                </span>
+                <span>{formatDate(next.date, "EEEE d 'de' MMMM")} · {next.time}</span>
+              </div>
+            </div>
+            {next.modality === 'virtual' && next.meetLink && (
+              <Button size="lg" className="h-10 bg-brass px-5 text-ink hover:bg-brass/85" render={<a href={next.meetLink} target="_blank" rel="noreferrer" />}>
+                <Video /> Unirse a la videollamada
+              </Button>
+            )}
+          </CardContent>
+        </Card>
       )}
 
-      <p className="text-sm font-medium mb-3">Historial de consultas</p>
-      <div className="bg-white border border-ink/10 divide-y divide-ink/10">
-        {clientAppointments.map((a) => (
-          <div key={a.id} className="flex items-center justify-between px-5 py-4">
-            <div>
-              <p className="text-sm">{a.service}</p>
-              <p className="text-xs text-ink/50">{a.date} · {a.time} con {a.lawyer}</p>
-            </div>
-            <span className={`text-xs px-2.5 py-1 rounded-full ${
-              a.status === 'pagado' ? 'bg-olive-bg text-olive' : 'bg-ink/5 text-ink/50'
-            }`}>
-              {a.status}
-            </span>
-          </div>
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        {shortcuts.map(({ to, label, value, icon: Icon }) => (
+          <Link key={to} to={to} className="group">
+            <Card className="transition-all group-hover:-translate-y-0.5 group-hover:ring-brass/60">
+              <CardContent className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                  <p className="font-display text-2xl">{value}</p>
+                </div>
+                <span className="flex size-9 items-center justify-center rounded-md bg-brass/15 text-brass-dark">
+                  <Icon className="size-4" />
+                </span>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
+
+      <Card className="pb-0">
+        <CardHeader>
+          <CardTitle>Historial de consultas</CardTitle>
+          <CardDescription>Sus citas recientes y su estado.</CardDescription>
+          <CardAction>
+            <Button variant="ghost" size="sm" render={<Link to="/portal/citas" />}>
+              Ver todas <ArrowRight />
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent className="border-t px-0">
+          <ul className="divide-y">
+            {clientAppointments.map((a) => <AppointmentItem key={a.id} appointment={a} />)}
+          </ul>
+        </CardContent>
+      </Card>
     </div>
   )
 }

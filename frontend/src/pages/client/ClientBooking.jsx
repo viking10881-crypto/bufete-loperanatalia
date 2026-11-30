@@ -1,15 +1,21 @@
 import { useState } from 'react'
-import { Check, CreditCard, MapPin, Video } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CalendarDays, Check, CreditCard, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
+import PageHeader from '@/components/shared/PageHeader'
+import ErrorAlert from '@/components/shared/ErrorAlert'
+import { DateTimePicker, ModalityPicker, ServicePicker } from '@/components/booking/BookingFields'
 import { services } from '../../data/mockData'
 import { demoClient } from '../../data/clientMockData'
 import { createBookingPreference } from '../../lib/api'
-
-const TIMES = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:30']
+import { formatCOP, formatDate, toISODate } from '@/lib/format'
 
 export default function ClientBooking() {
   const [serviceId, setServiceId] = useState(services[0].id)
   const [modality, setModality] = useState('virtual')
-  const [date, setDate] = useState('')
+  const [date, setDate] = useState()
   const [time, setTime] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -26,7 +32,7 @@ export default function ClientBooking() {
       const result = await createBookingPreference({
         service,
         modality,
-        date,
+        date: toISODate(date),
         time,
         client: { name: demoClient.name, email, phone: demoClient.phone },
       })
@@ -34,7 +40,7 @@ export default function ClientBooking() {
         setConfirmed({ service: service.name, date, time, modality })
         setLoading(false)
       } else {
-        window.location.href = result.initPoint
+        window.location.assign(result.initPoint)
       }
     } catch {
       setError('No pudimos iniciar el pago. Verifique que el servidor y Mercado Pago estén configurados.')
@@ -44,67 +50,90 @@ export default function ClientBooking() {
 
   if (confirmed) {
     return (
-      <div className="max-w-2xl bg-white border border-ink/10 p-10 text-center">
-        <span className="w-12 h-12 rounded-full bg-olive-bg text-olive inline-flex items-center justify-center mb-5"><Check size={22} /></span>
-        <p className="font-mono text-xs tracking-[0.25em] text-olive uppercase mb-2">Reserva confirmada · Modo demo</p>
-        <h1 className="font-display text-3xl mb-4">Su cita ha sido agendada</h1>
-        <p className="text-sm text-ink/60 mb-2">{confirmed.service}</p>
-        <p className="text-sm font-medium mb-7">{confirmed.date} · {confirmed.time} · {confirmed.modality === 'virtual' ? 'Videollamada' : 'Presencial'}</p>
-        <a href="/portal/citas" className="inline-block bg-ink text-paper px-6 py-3 text-sm">Ver mis citas</a>
-      </div>
+      <Card className="mx-auto max-w-xl py-10 text-center">
+        <CardContent className="flex flex-col items-center px-8">
+          <span className="mb-5 inline-flex size-12 items-center justify-center rounded-full bg-olive-bg text-olive"><Check className="size-6" /></span>
+          <p className="mb-2 font-mono text-xs tracking-[0.25em] text-olive uppercase">Reserva confirmada · Modo demo</p>
+          <h1 className="mb-4 font-display text-3xl">Su cita ha sido agendada</h1>
+          <p className="mb-1 text-sm text-muted-foreground">{confirmed.service}</p>
+          <p className="mb-7 text-sm font-medium">
+            {formatDate(confirmed.date, "EEEE d 'de' MMMM")} · {confirmed.time} · {confirmed.modality === 'virtual' ? 'Videollamada' : 'Presencial'}
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button size="lg" render={<Link to="/portal/citas" />}>
+              <CalendarDays /> Ver mis citas
+            </Button>
+            <Button size="lg" variant="outline" onClick={() => { setConfirmed(null); setDate(undefined); setTime('') }}>
+              Agendar otra
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     )
   }
 
   return (
-    <div className="max-w-4xl">
-      <p className="font-mono text-xs tracking-[0.25em] text-brass uppercase mb-2">Nueva reserva</p>
-      <h1 className="font-display text-3xl mb-2">Agendar próxima cita</h1>
-      <p className="text-sm text-ink/50 mb-8">Sus datos de contacto ya están asociados a la reserva.</p>
+    <div>
+      <PageHeader
+        eyebrow="Nueva reserva"
+        title="Agendar próxima cita"
+        description="Sus datos de contacto ya están asociados a la reserva."
+      />
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        <section className="bg-white border border-ink/10 p-6">
-          <p className="text-sm font-medium mb-4">1. Seleccione el servicio</p>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {services.map((item) => (
-              <button key={item.id} type="button" onClick={() => setServiceId(item.id)} className={`text-left border p-4 ${serviceId === item.id ? 'border-brass bg-paper-dim' : 'border-ink/10 hover:border-ink/30'}`}>
-                <span className="flex justify-between gap-3">
-                  <span className="font-display">{item.name}</span>
-                  {serviceId === item.id && <Check size={16} className="text-olive shrink-0" />}
-                </span>
-                <span className="block font-mono text-xs text-ink/50 mt-1">${item.price.toLocaleString('es-CO')} COP · {item.duration}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_300px]">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>1. Servicio y modalidad</CardTitle>
+              <CardDescription>Elija el área de su consulta y cómo prefiere ser atendido.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <ServicePicker value={serviceId} onChange={setServiceId} />
+              <ModalityPicker value={modality} onChange={setModality} />
+            </CardContent>
+          </Card>
 
-        <section className="bg-white border border-ink/10 p-6">
-          <p className="text-sm font-medium mb-4">2. Modalidad, fecha y hora</p>
-          <div className="grid sm:grid-cols-2 gap-3 mb-6">
-            {[['virtual', 'Videollamada', Video], ['presencial', 'Presencial en oficina', MapPin]].map(([value, label, Icon]) => (
-              <button key={value} type="button" onClick={() => setModality(value)} className={`flex items-center gap-3 border p-4 text-sm ${modality === value ? 'border-brass bg-paper-dim' : 'border-ink/10 hover:border-ink/30'}`}>
-                <Icon size={17} /> {label}
-              </button>
-            ))}
-          </div>
-          <label className="text-xs text-ink/50 block mb-2">Fecha</label>
-          <input type="date" min={new Date().toISOString().slice(0, 10)} value={date} onChange={(e) => setDate(e.target.value)} className="border border-ink/20 px-4 py-3 text-sm w-full mb-5 focus:outline-none focus:border-brass" />
-          <label className="text-xs text-ink/50 block mb-2">Hora disponible</label>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            {TIMES.map((item) => <button key={item} type="button" onClick={() => setTime(item)} className={`border p-2.5 text-xs font-mono ${time === item ? 'border-brass bg-paper-dim' : 'border-ink/10 hover:border-ink/30'}`}>{item}</button>)}
-          </div>
-        </section>
+          <Card>
+            <CardHeader>
+              <CardTitle>2. Fecha y hora</CardTitle>
+              <CardDescription>Seleccione un día disponible y la hora de su cita.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DateTimePicker
+                date={date}
+                onDateChange={(d) => { setDate(d); setTime('') }}
+                time={time}
+                onTimeChange={setTime}
+              />
+            </CardContent>
+          </Card>
+          <ErrorAlert title="Pago no iniciado">{error}</ErrorAlert>
+        </div>
 
-        <section className="bg-ink text-paper p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <div>
-            <p className="text-xs text-paper/50 mb-1">Total de la consulta</p>
-            <p className="font-display text-xl">${service.price.toLocaleString('es-CO')} COP</p>
-            <p className="text-xs text-paper/50 mt-1">{demoClient.name} · {email}</p>
-          </div>
-          <button disabled={!date || !time || loading} className="inline-flex items-center justify-center gap-2 bg-brass text-ink px-6 py-3 text-sm font-medium disabled:opacity-40">
-            <CreditCard size={16} /> {loading ? 'Abriendo pago…' : 'Pagar y confirmar'}
-          </button>
-        </section>
-        {error && <p className="text-wine bg-wine-bg text-sm px-4 py-3">{error}</p>}
+        <aside>
+          <Card className="sticky top-20 bg-ink py-6 text-paper ring-0">
+            <CardHeader className="px-6">
+              <p className="font-mono text-[11px] tracking-[0.2em] text-brass uppercase">Resumen</p>
+              <CardTitle className="font-display text-lg text-paper">{service.name}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 px-6 text-sm">
+              <div className="flex justify-between"><span className="text-paper/50">Modalidad</span><span>{modality === 'virtual' ? 'Videollamada' : 'Presencial'}</span></div>
+              <div className="flex justify-between"><span className="text-paper/50">Fecha</span><span>{date ? formatDate(date) : '—'}</span></div>
+              <div className="flex justify-between"><span className="text-paper/50">Hora</span><span>{time || '—'}</span></div>
+              <Separator className="bg-paper/10" />
+              <div className="flex items-baseline justify-between">
+                <span className="text-paper/50">Total</span>
+                <span className="font-mono text-lg">{formatCOP(service.price)}</span>
+              </div>
+              <p className="truncate text-xs text-paper/45">{demoClient.name} · {email}</p>
+              <Button type="submit" size="lg" className="mt-2 h-10 w-full bg-brass text-ink hover:bg-brass/85" disabled={!date || !time || loading}>
+                {loading ? <Loader2 className="animate-spin" /> : <CreditCard />}
+                {loading ? 'Abriendo pago…' : 'Pagar y confirmar'}
+              </Button>
+              {(!date || !time) && <p className="text-center text-xs text-paper/45">Elija fecha y hora para continuar.</p>}
+            </CardContent>
+          </Card>
+        </aside>
       </form>
     </div>
   )

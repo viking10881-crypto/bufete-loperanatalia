@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react'
-import { FileText, Download } from 'lucide-react'
-import { fetchDocuments, documentDownloadUrl } from '../../lib/api'
+import { FolderOpen, Search } from 'lucide-react'
+import { fetchDocuments } from '../../lib/api'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import PageHeader from '@/components/shared/PageHeader'
+import EmptyState from '@/components/shared/EmptyState'
+import ErrorAlert from '@/components/shared/ErrorAlert'
+import DocumentRow from '@/components/shared/DocumentRow'
 
 export default function AdminDocuments() {
   const [documents, setDocuments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     fetchDocuments()
@@ -14,51 +23,73 @@ export default function AdminDocuments() {
       .finally(() => setLoading(false))
   }, [])
 
-  const grouped = documents.reduce((acc, d) => {
-    acc[d.clientEmail] = acc[d.clientEmail] || []
-    acc[d.clientEmail].push(d)
-    return acc
-  }, {})
+  const q = query.trim().toLowerCase()
+  const grouped = documents
+    .filter((d) => !q || `${d.fileName} ${d.clientEmail}`.toLowerCase().includes(q))
+    .reduce((acc, d) => {
+      acc[d.clientEmail] = acc[d.clientEmail] || []
+      acc[d.clientEmail].push(d)
+      return acc
+    }, {})
+  const groups = Object.entries(grouped)
 
   return (
     <div>
-      <p className="font-mono text-xs tracking-[0.25em] text-brass uppercase mb-2">Expedientes</p>
-      <h1 className="font-display text-3xl mb-8">Documentos por caso</h1>
+      <PageHeader
+        eyebrow="Expedientes"
+        title="Documentos por caso"
+        description="Archivos compartidos entre usted y cada cliente."
+      />
 
-      {error && <p className="text-wine bg-wine-bg text-sm px-4 py-3 mb-6">{error}</p>}
-      {loading && <p className="text-sm text-ink/50">Cargando…</p>}
+      <ErrorAlert className="mb-6">{error}</ErrorAlert>
 
-      {!loading && documents.length === 0 && (
-        <p className="text-sm text-ink/40">Aún no hay documentos compartidos por ningún cliente.</p>
-      )}
-
-      <div className="space-y-6">
-        {Object.entries(grouped).map(([email, docs]) => (
-          <div key={email} className="bg-white border border-ink/10">
-            <div className="px-5 py-3 border-b border-ink/10 bg-paper-dim">
-              <p className="text-sm font-medium">{email}</p>
-            </div>
-            <div className="divide-y divide-ink/10">
-              {docs.map((d) => (
-                <div key={d.id} className="flex items-center justify-between px-5 py-4">
-                  <div className="flex items-center gap-3">
-                    <FileText size={18} className="text-ink/40" />
-                    <div>
-                      <p className="text-sm">{d.fileName}</p>
-                      <p className="text-xs text-ink/50">
-                        Subido por {d.uploadedBy === email ? 'el cliente' : 'usted'} · {d.date} · {(d.size / 1024).toFixed(0)} KB
-                      </p>
-                    </div>
-                  </div>
-                  <a href={documentDownloadUrl(d.id)} className="text-ink/40 hover:text-ink">
-                    <Download size={16} />
-                  </a>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
+      <div className="relative mb-6 sm:w-72">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Buscar archivo o cliente"
+          className="h-9 bg-card pl-8"
+          aria-label="Buscar documentos"
+        />
       </div>
+
+      {loading ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Skeleton className="h-44 rounded-xl" />
+          <Skeleton className="h-44 rounded-xl" />
+        </div>
+      ) : groups.length === 0 ? (
+        !error && (
+          <Card>
+            <EmptyState
+              icon={FolderOpen}
+              title={documents.length === 0 ? 'Aún no hay documentos' : 'Sin resultados'}
+              description={documents.length === 0 ? 'Ningún cliente ha compartido documentos todavía.' : 'Pruebe con otro término de búsqueda.'}
+            />
+          </Card>
+        )
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          {groups.map(([email, docs]) => (
+            <Card key={email} className="pb-0">
+              <CardHeader>
+                <CardTitle className="truncate text-sm">{email}</CardTitle>
+                <CardAction>
+                  <Badge variant="secondary">{docs.length} archivo(s)</Badge>
+                </CardAction>
+              </CardHeader>
+              <CardContent className="border-t px-0">
+                <ul className="divide-y">
+                  {docs.map((d) => (
+                    <DocumentRow key={d.id} document={d} meta={d.uploadedBy === email ? 'Del cliente' : 'Enviado por usted'} />
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

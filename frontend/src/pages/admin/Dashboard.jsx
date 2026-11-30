@@ -1,30 +1,43 @@
 import { useEffect, useState } from 'react'
-import { Video, MapPin, ExternalLink } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import {
+  ArrowRight,
+  CalendarDays,
+  CalendarX2,
+  ExternalLink,
+  FileText,
+  MapPin,
+  Receipt,
+  UserCheck,
+  Users,
+  Video,
+  Wallet,
+} from 'lucide-react'
 import { fetchAppointments, fetchStats } from '../../lib/api'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import PageHeader from '@/components/shared/PageHeader'
+import StatCard from '@/components/shared/StatCard'
+import StatusBadge from '@/components/shared/StatusBadge'
+import EmptyState from '@/components/shared/EmptyState'
+import ErrorAlert from '@/components/shared/ErrorAlert'
+import TableSkeleton from '@/components/shared/TableSkeleton'
+import { formatCOP, formatDate, initials } from '@/lib/format'
 
-function StatCard({ label, value }) {
-  return (
-    <Card>
-      <CardContent>
-        <p className="text-xs text-ink/50 mb-2">{label}</p>
-        <p className="font-display text-2xl">{value}</p>
-      </CardContent>
-    </Card>
-  )
+function greeting() {
+  const h = new Date().getHours()
+  if (h < 12) return 'Buenos días'
+  if (h < 19) return 'Buenas tardes'
+  return 'Buenas noches'
 }
 
-function StatusBadge({ status }) {
-  return (
-    <Badge className={status === 'pagado' ? 'bg-olive-bg text-olive' : 'bg-wine-bg text-wine'}>
-      {status}
-    </Badge>
-  )
-}
+const QUICK_LINKS = [
+  { to: '/admin/citas', label: 'Ver agenda completa', icon: CalendarDays },
+  { to: '/admin/clientes', label: 'Gestionar clientes', icon: Users },
+  { to: '/admin/documentos', label: 'Revisar documentos', icon: FileText },
+  { to: '/admin/pagos', label: 'Conciliar pagos', icon: Receipt },
+]
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null)
@@ -42,67 +55,94 @@ export default function Dashboard() {
       .finally(() => setLoading(false))
   }, [])
 
+  const today = formatDate(new Date(), "EEEE d 'de' MMMM")
+
   return (
     <div>
-      <p className="font-mono text-xs tracking-[0.25em] text-brass uppercase mb-2">Resumen</p>
-      <h1 className="font-display text-3xl mb-8">Buenos días, Natalia</h1>
+      <PageHeader
+        eyebrow="Resumen"
+        title={`${greeting()}, Natalia`}
+        description={today}
+        actions={
+          <Button render={<Link to="/admin/citas" />}>
+            <CalendarDays /> Ver agenda
+          </Button>
+        }
+      />
 
-      {error && (
-        <Alert variant="destructive" className="mb-6">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
+      <ErrorAlert title="Sin conexión" className="mb-6">{error}</ErrorAlert>
 
-      {loading && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-20" />
-          ))}
+      {!error && (
+        <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard loading={loading} label="Citas hoy" value={stats?.appointmentsToday} icon={CalendarDays} />
+          <StatCard loading={loading} label="Clientes pagados" value={stats?.clientsPaid} icon={UserCheck} />
+          <StatCard loading={loading} label="Ingresos totales" value={stats && formatCOP(stats.revenueTotal)} icon={Wallet} />
+          <StatCard loading={loading} label="Videollamadas" value={stats?.virtualAppointments} icon={Video} />
         </div>
       )}
 
-      {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-          <StatCard label="Citas hoy" value={stats.appointmentsToday} />
-          <StatCard label="Clientes pagados" value={stats.clientsPaid} />
-          <StatCard label="Ingresos totales" value={`$${(stats.revenueTotal / 1000).toFixed(0)}k`} />
-          <StatCard label="Videollamadas" value={stats.virtualAppointments} />
-        </div>
-      )}
-
-      {!loading && !error && (
-        <>
-          <p className="text-sm font-medium mb-3">Próximas citas</p>
-          <Card className="divide-y divide-ink/10 p-0 overflow-hidden">
-            {appointments.length === 0 && (
-              <p className="text-sm text-ink/40 px-5 py-6">Aún no hay citas registradas.</p>
-            )}
-            {appointments.map((a) => (
-              <div key={a.id} className="flex items-center justify-between px-5 py-4">
-                <div className="flex items-center gap-3">
-                  {a.modality === 'virtual'
-                    ? <Video size={16} className="text-olive" />
-                    : <MapPin size={16} className="text-brass-dark" />}
-                  <div>
-                    <p className="text-sm">{a.client}</p>
-                    <p className="text-xs text-ink/50">{a.service} · {a.date} · {a.time}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <StatusBadge status={a.status} />
-                  {a.modality === 'virtual' && a.meetLink && (
-                    <Button
-                      size="sm"
-                      render={<a href={a.meetLink} target="_blank" rel="noreferrer" />}
-                    >
-                      <Video size={12} /> Conectarme <ExternalLink size={10} />
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))}
+      {!error && (
+        <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+          <Card className="pb-0">
+            <CardHeader>
+              <CardTitle>Próximas citas</CardTitle>
+              <CardDescription>Citas registradas en la agenda.</CardDescription>
+              <CardAction>
+                <Button variant="ghost" size="sm" render={<Link to="/admin/citas" />}>
+                  Ver todas <ArrowRight />
+                </Button>
+              </CardAction>
+            </CardHeader>
+            <CardContent className="border-t px-0">
+              {loading ? (
+                <TableSkeleton rows={3} />
+              ) : appointments.length === 0 ? (
+                <EmptyState icon={CalendarX2} title="Aún no hay citas" description="Las nuevas reservas aparecerán aquí." />
+              ) : (
+                <ul className="divide-y">
+                  {appointments.slice(0, 6).map((a) => (
+                    <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar>
+                          <AvatarFallback className="bg-secondary text-xs">{initials(a.client)}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{a.client}</p>
+                          <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                            {a.modality === 'virtual' ? <Video className="size-3.5" /> : <MapPin className="size-3.5" />}
+                            {a.service} · {formatDate(a.date)} · {a.time}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <StatusBadge status={a.status} />
+                        {a.modality === 'virtual' && a.meetLink && (
+                          <Button size="sm" render={<a href={a.meetLink} target="_blank" rel="noreferrer" />}>
+                            <Video /> Conectarme <ExternalLink />
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
           </Card>
-        </>
+
+          <Card className="h-fit">
+            <CardHeader>
+              <CardTitle>Accesos rápidos</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-1 px-2">
+              {QUICK_LINKS.map(({ to, label, icon: Icon }) => (
+                <Button key={to} variant="ghost" className="h-10 justify-start" render={<Link to={to} />}>
+                  <Icon className="text-brass-dark" /> {label}
+                  <ArrowRight className="ml-auto text-muted-foreground" />
+                </Button>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   )

@@ -1,10 +1,22 @@
 import { useEffect, useState } from 'react'
+import { CircleDollarSign, Clock, ReceiptText, Wallet } from 'lucide-react'
 import { fetchPayments } from '../../lib/api'
+import { Card } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import PageHeader from '@/components/shared/PageHeader'
+import StatCard from '@/components/shared/StatCard'
+import StatusBadge from '@/components/shared/StatusBadge'
+import EmptyState from '@/components/shared/EmptyState'
+import ErrorAlert from '@/components/shared/ErrorAlert'
+import TableSkeleton from '@/components/shared/TableSkeleton'
+import { formatCOP, formatDate } from '@/lib/format'
 
 export default function Payments() {
   const [payments, setPayments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [filter, setFilter] = useState('todos')
 
   useEffect(() => {
     fetchPayments()
@@ -13,56 +25,68 @@ export default function Payments() {
       .finally(() => setLoading(false))
   }, [])
 
-  const total = payments.filter((p) => p.status === 'aprobado').reduce((s, p) => s + p.amount, 0)
+  const approved = payments.filter((p) => p.status === 'aprobado')
+  const pending = payments.filter((p) => p.status !== 'aprobado')
+  const total = approved.reduce((s, p) => s + p.amount, 0)
+  const pendingTotal = pending.reduce((s, p) => s + p.amount, 0)
+  const rows = filter === 'aprobado' ? approved : filter === 'pendiente' ? pending : payments
 
   return (
     <div>
-      <p className="font-mono text-xs tracking-[0.25em] text-brass uppercase mb-2">Mercado Pago</p>
-      <h1 className="font-display text-3xl mb-2">Pagos</h1>
-      <p className="text-sm text-ink/50 mb-8">Total aprobado: <span className="font-mono">${total.toLocaleString('es-CO')} COP</span></p>
+      <PageHeader eyebrow="Mercado Pago" title="Pagos" description="Movimientos recibidos por las consultas agendadas." />
 
-      {error && <p className="text-wine bg-wine-bg text-sm px-4 py-3 mb-6">{error}</p>}
+      <ErrorAlert className="mb-6">{error}</ErrorAlert>
 
-      <div className="bg-white border border-ink/10">
+      {!error && (
+        <div className="mb-6 grid gap-4 sm:grid-cols-3">
+          <StatCard loading={loading} label="Total aprobado" value={formatCOP(total)} icon={Wallet} />
+          <StatCard loading={loading} label="Por confirmar" value={formatCOP(pendingTotal)} icon={Clock} />
+          <StatCard loading={loading} label="Transacciones" value={payments.length} icon={CircleDollarSign} />
+        </div>
+      )}
+
+      <Tabs value={filter} onValueChange={setFilter} className="mb-4">
+        <TabsList>
+          <TabsTrigger value="todos" className="px-3">Todos</TabsTrigger>
+          <TabsTrigger value="aprobado" className="px-3">Aprobados</TabsTrigger>
+          <TabsTrigger value="pendiente" className="px-3">Pendientes</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      <Card className="py-0">
         {loading ? (
-          <p className="text-sm text-ink/50 px-5 py-6">Cargando…</p>
-        ) : payments.length === 0 ? (
-          <p className="text-sm text-ink/40 px-5 py-6">Aún no hay pagos registrados.</p>
+          <TableSkeleton />
+        ) : rows.length === 0 ? (
+          <EmptyState icon={ReceiptText} title="No hay pagos para mostrar" description="Los pagos aparecerán aquí cuando los clientes reserven." />
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-ink/50 border-b border-ink/10">
-                <th className="px-5 py-3 font-normal">ID</th>
-                <th className="px-5 py-3 font-normal">Cliente</th>
-                <th className="px-5 py-3 font-normal">Servicio</th>
-                <th className="px-5 py-3 font-normal">Método</th>
-                <th className="px-5 py-3 font-normal">Fecha</th>
-                <th className="px-5 py-3 font-normal">Monto</th>
-                <th className="px-5 py-3 font-normal">Estado</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ink/10">
-              {payments.map((p) => (
-                <tr key={p.id}>
-                  <td className="px-5 py-4 font-mono text-xs">{p.id}</td>
-                  <td className="px-5 py-4">{p.client}</td>
-                  <td className="px-5 py-4 text-ink/60">{p.service}</td>
-                  <td className="px-5 py-4 text-ink/60 text-xs">{p.method}</td>
-                  <td className="px-5 py-4 font-mono text-xs">{p.date}</td>
-                  <td className="px-5 py-4 font-mono text-xs">${p.amount.toLocaleString('es-CO')}</td>
-                  <td className="px-5 py-4">
-                    <span className={`text-xs px-2.5 py-1 rounded-full ${
-                      p.status === 'aprobado' ? 'bg-olive-bg text-olive' : 'bg-wine-bg text-wine'
-                    }`}>
-                      {p.status}
-                    </span>
-                  </td>
-                </tr>
+          <Table>
+            <TableHeader className="bg-secondary/60">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="pl-5">ID</TableHead>
+                <TableHead>Cliente</TableHead>
+                <TableHead>Servicio</TableHead>
+                <TableHead>Método</TableHead>
+                <TableHead>Fecha</TableHead>
+                <TableHead className="text-right">Monto</TableHead>
+                <TableHead className="pr-5">Estado</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell className="py-3 pl-5 font-mono text-xs">{p.id}</TableCell>
+                  <TableCell className="font-medium">{p.client}</TableCell>
+                  <TableCell className="text-muted-foreground">{p.service}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{p.method}</TableCell>
+                  <TableCell className="font-mono text-xs">{formatDate(p.date)}</TableCell>
+                  <TableCell className="text-right font-mono text-xs">{formatCOP(p.amount)}</TableCell>
+                  <TableCell className="pr-5"><StatusBadge status={p.status} /></TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
-      </div>
+      </Card>
     </div>
   )
 }

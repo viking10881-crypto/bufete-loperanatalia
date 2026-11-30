@@ -1,37 +1,86 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Check } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Check, CreditCard, Loader2, ShieldCheck } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Progress } from '@/components/ui/progress'
+import { Separator } from '@/components/ui/separator'
+import ErrorAlert from '@/components/shared/ErrorAlert'
+import { DateTimePicker, ModalityPicker, ServicePicker } from '@/components/booking/BookingFields'
 import { services } from '../../data/mockData'
 import { createBookingPreference } from '../../lib/api'
+import { formatCOP, formatDate, toISODate } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
-const TIMES = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:30']
-const STEPS = ['Servicio', 'Fecha y hora', 'Datos', 'Pago']
+const STEPS = [
+  { label: 'Servicio', title: '¿En qué podemos ayudarle?', description: 'Elija el área de su consulta y cómo prefiere ser atendido.' },
+  { label: 'Fecha y hora', title: '¿Cuándo le queda mejor?', description: 'Seleccione un día disponible y la hora de su cita.' },
+  { label: 'Datos', title: 'Sus datos de contacto', description: 'Los usaremos para enviarle la confirmación y crear su acceso al portal.' },
+  { label: 'Pago', title: 'Revise y confirme', description: 'Verifique el resumen antes de pagar.' },
+]
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function Stepper({ step }) {
+  return (
+    <ol className="mb-8 grid grid-cols-4 gap-2">
+      {STEPS.map(({ label }, i) => (
+        <li key={label} className="flex flex-col items-center gap-2 text-center">
+          <span
+            className={cn(
+              'flex size-8 items-center justify-center rounded-full text-xs font-medium transition-colors',
+              i < step && 'bg-olive text-paper',
+              i === step && 'bg-brass text-ink ring-4 ring-brass/20',
+              i > step && 'bg-ink/10 text-ink/40'
+            )}
+          >
+            {i < step ? <Check className="size-3.5" /> : i + 1}
+          </span>
+          <span className={cn('text-xs', i === step ? 'font-medium text-ink' : 'text-muted-foreground')}>{label}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function SummaryRow({ label, children }) {
+  return (
+    <div className="flex justify-between gap-4 py-2.5 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium">{children}</dd>
+    </div>
+  )
+}
 
 export default function Booking() {
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const preselected = params.get('servicio')
+  // Si el parámetro de la URL no corresponde a un servicio, usamos el primero.
+  const initialService = services.some((s) => s.id === preselected) ? preselected : services[0].id
 
   const [step, setStep] = useState(0)
-  const [serviceId, setServiceId] = useState(preselected || services[0].id)
+  const [serviceId, setServiceId] = useState(initialService)
   const [modality, setModality] = useState('virtual')
-  const [date, setDate] = useState('')
+  const [date, setDate] = useState()
   const [time, setTime] = useState('')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [touched, setTouched] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   const service = services.find((s) => s.id === serviceId)
+  const emailValid = EMAIL_RE.test(email)
+  const phoneValid = phone.replace(/\D/g, '').length >= 7
 
-  const stepValid = [
-    !!service,
-    !!date && !!time,
-    !!name && !!email && !!phone,
-    true,
-  ]
+  const stepValid = [!!service, !!date && !!time, name.trim().length > 1 && emailValid && phoneValid, true]
 
   function next() {
+    if (step === 2) setTouched(true)
     if (stepValid[step]) setStep((s) => Math.min(s + 1, STEPS.length - 1))
   }
   function back() {
@@ -45,191 +94,153 @@ export default function Booking() {
       const { initPoint, demo, bookingId } = await createBookingPreference({
         service,
         modality,
-        date,
+        date: toISODate(date),
         time,
-        client: { name, email, phone },
+        client: { name: name.trim(), email: email.trim(), phone: phone.trim() },
       })
-      window.location.href = demo
-        ? `/confirmacion?status=approved&booking=${bookingId}&demo=1`
-        : initPoint
-    } catch (err) {
-      setError('No pudimos iniciar el pago. Intenta de nuevo en unos segundos.')
+      if (demo) {
+        navigate(`/confirmacion?status=approved&booking=${encodeURIComponent(bookingId)}&demo=1`)
+      } else {
+        // Mercado Pago es un sitio externo: aquí sí corresponde salir de la app.
+        window.location.assign(initPoint)
+      }
+    } catch {
+      setError('No pudimos iniciar el pago. Intente de nuevo en unos segundos.')
       setLoading(false)
     }
   }
 
-  return (
-    <div className="max-w-3xl mx-auto px-6 py-16">
-      <p className="font-mono text-xs tracking-[0.25em] text-brass uppercase mb-3">Radicar cita</p>
-      <h1 className="font-display text-4xl mb-10">Agende su consulta</h1>
+  const current = STEPS[step]
 
-      {/* Stepper */}
-      <div className="flex items-center mb-12">
-        {STEPS.map((label, i) => (
-          <div key={label} className="flex items-center flex-1 last:flex-none">
-            <div className="flex flex-col items-center gap-2">
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium shrink-0 ${
-                  i < step ? 'bg-olive text-paper' : i === step ? 'bg-brass text-ink' : 'bg-ink/10 text-ink/40'
-                }`}
-              >
-                {i < step ? <Check size={14} /> : i + 1}
-              </div>
-              <span className={`text-xs ${i === step ? 'text-ink' : 'text-ink/40'}`}>{label}</span>
-            </div>
-            {i < STEPS.length - 1 && (
-              <div className={`h-px flex-1 mx-3 ${i < step ? 'bg-olive' : 'bg-ink/10'}`} />
+  return (
+    <div className="bg-paper-dim/50">
+      <div className="mx-auto grid max-w-6xl gap-8 px-6 py-14 lg:grid-cols-[1fr_320px]">
+        <div>
+          <p className="mb-2 font-mono text-xs tracking-[0.25em] text-brass-dark uppercase">Radicar cita</p>
+          <h1 className="mb-8 font-display text-4xl">Agende su consulta</h1>
+
+          <Stepper step={step} />
+          <Progress value={((step + 1) / STEPS.length) * 100} className="mb-8" aria-label="Progreso" />
+
+          <Card className="py-6">
+            <CardHeader className="px-6">
+              <CardTitle className="font-display text-xl">{current.title}</CardTitle>
+              <CardDescription>{current.description}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-8 px-6">
+              {step === 0 && (
+                <>
+                  <div className="space-y-3">
+                    <Label>Área de práctica</Label>
+                    <ServicePicker value={serviceId} onChange={setServiceId} />
+                  </div>
+                  <div className="space-y-3">
+                    <Label>Modalidad</Label>
+                    <ModalityPicker value={modality} onChange={setModality} />
+                  </div>
+                </>
+              )}
+
+              {step === 1 && (
+                <DateTimePicker
+                  date={date}
+                  onDateChange={(d) => { setDate(d); setTime('') }}
+                  time={time}
+                  onTimeChange={setTime}
+                />
+              )}
+
+              {step === 2 && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="b-name">Nombre completo</Label>
+                    <Input
+                      id="b-name" className="h-10" autoComplete="name" value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      aria-invalid={touched && name.trim().length < 2}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="b-email">Correo electrónico</Label>
+                    <Input
+                      id="b-email" className="h-10" type="email" autoComplete="email" value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      aria-invalid={touched && !emailValid}
+                    />
+                    {touched && !emailValid && <p className="text-xs text-destructive">Ingrese un correo válido.</p>}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="b-phone">Teléfono</Label>
+                    <Input
+                      id="b-phone" className="h-10" type="tel" autoComplete="tel" placeholder="+57 300 000 0000" value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      aria-invalid={touched && !phoneValid}
+                    />
+                    {touched && !phoneValid && <p className="text-xs text-destructive">Ingrese un teléfono válido.</p>}
+                  </div>
+                  <p className="text-xs text-muted-foreground sm:col-span-2">
+                    Con estos datos crearemos su cuenta en el portal de cliente, donde podrá ver esta cita,
+                    los documentos compartidos y el enlace de la videollamada.
+                  </p>
+                </div>
+              )}
+
+              {step === 3 && (
+                <div className="space-y-4">
+                  <dl className="divide-y rounded-lg border px-4">
+                    <SummaryRow label="Servicio">{service?.name}</SummaryRow>
+                    <SummaryRow label="Modalidad">{modality === 'virtual' ? 'Videollamada' : 'Presencial'}</SummaryRow>
+                    <SummaryRow label="Fecha">{formatDate(date, "EEEE d 'de' MMMM")} · {time}</SummaryRow>
+                    <SummaryRow label="A nombre de">{name}</SummaryRow>
+                    <SummaryRow label="Contacto">{email}</SummaryRow>
+                  </dl>
+                  <ErrorAlert title="Pago no iniciado">{error}</ErrorAlert>
+                  <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-olive" />
+                    Será redirigido a Mercado Pago para completar el pago de forma segura.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <div className="mt-6 flex items-center justify-between">
+            <Button variant="outline" size="lg" onClick={back} className={cn(step === 0 && 'invisible')}>
+              <ArrowLeft /> Atrás
+            </Button>
+            {step < 3 ? (
+              <Button size="lg" onClick={next} disabled={step !== 2 && !stepValid[step]}>
+                Continuar <ArrowRight />
+              </Button>
+            ) : (
+              <Button size="lg" className="bg-brass text-ink hover:bg-brass/85" onClick={handlePay} disabled={loading}>
+                {loading ? <Loader2 className="animate-spin" /> : <CreditCard />}
+                {loading ? 'Redirigiendo…' : 'Pagar y confirmar'}
+              </Button>
             )}
           </div>
-        ))}
+        </div>
+
+        {/* Resumen lateral */}
+        <aside className="lg:pt-[7.5rem]">
+          <Card className="sticky top-24 bg-ink py-6 text-paper ring-0">
+            <CardHeader className="px-6">
+              <p className="font-mono text-[11px] tracking-[0.2em] text-brass uppercase">Resumen</p>
+              <CardTitle className="font-display text-lg text-paper">{service?.name}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 px-6 text-sm">
+              <div className="flex justify-between"><span className="text-paper/50">Modalidad</span><span>{modality === 'virtual' ? 'Videollamada' : 'Presencial'}</span></div>
+              <div className="flex justify-between"><span className="text-paper/50">Duración</span><span>{service?.duration}</span></div>
+              <div className="flex justify-between"><span className="text-paper/50">Fecha</span><span>{date ? `${formatDate(date)}${time ? ` · ${time}` : ''}` : '—'}</span></div>
+              <Separator className="bg-paper/10" />
+              <div className="flex items-baseline justify-between">
+                <span className="text-paper/50">Total</span>
+                <span className="font-mono text-lg">{formatCOP(service?.price)}</span>
+              </div>
+            </CardContent>
+          </Card>
+        </aside>
       </div>
-
-      {/* Step 0: Service + modality */}
-      {step === 0 && (
-        <div className="space-y-10">
-          <div>
-            <label className="text-sm font-medium block mb-3">Área de práctica</label>
-            <div className="grid sm:grid-cols-2 gap-3">
-              {services.map((s) => (
-                <button
-                  type="button" key={s.id} onClick={() => setServiceId(s.id)}
-                  className={`text-left border p-4 transition-colors ${
-                    serviceId === s.id ? 'border-brass bg-paper-dim' : 'border-ink/10 hover:border-ink/30'
-                  }`}
-                >
-                  <p className="font-display text-base">{s.name}</p>
-                  <p className="font-mono text-xs text-ink/50 mt-1">
-                    ${s.price.toLocaleString('es-CO')} COP · {s.duration}
-                  </p>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label className="text-sm font-medium block mb-3">Modalidad</label>
-            <div className="flex gap-3">
-              <button
-                type="button" onClick={() => setModality('virtual')}
-                className={`flex-1 border p-4 text-sm transition-colors ${
-                  modality === 'virtual' ? 'border-brass bg-paper-dim' : 'border-ink/10 hover:border-ink/30'
-                }`}
-              >
-                Videollamada (Google Meet)
-              </button>
-              <button
-                type="button" onClick={() => setModality('presencial')}
-                className={`flex-1 border p-4 text-sm transition-colors ${
-                  modality === 'presencial' ? 'border-brass bg-paper-dim' : 'border-ink/10 hover:border-ink/30'
-                }`}
-              >
-                Presencial en oficina
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Step 1: date/time */}
-      {step === 1 && (
-        <div>
-          <label className="text-sm font-medium block mb-3">Fecha</label>
-          <input
-            type="date" value={date} onChange={(e) => setDate(e.target.value)}
-            className="border border-ink/20 px-4 py-3 text-sm w-full mb-6 focus:outline-none focus:border-brass"
-          />
-          <label className="text-sm font-medium block mb-3">Hora disponible</label>
-          <div className="grid grid-cols-3 gap-2">
-            {TIMES.map((t) => (
-              <button
-                type="button" key={t} onClick={() => setTime(t)}
-                className={`border p-3 text-sm font-mono transition-colors ${
-                  time === t ? 'border-brass bg-paper-dim' : 'border-ink/10 hover:border-ink/30'
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Step 2: client data */}
-      {step === 2 && (
-        <div className="space-y-3">
-          <input
-            type="text" placeholder="Nombre completo" value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="border border-ink/20 px-4 py-3 text-sm w-full focus:outline-none focus:border-brass"
-          />
-          <input
-            type="email" placeholder="Correo electrónico" value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="border border-ink/20 px-4 py-3 text-sm w-full focus:outline-none focus:border-brass"
-          />
-          <input
-            type="tel" placeholder="Teléfono" value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="border border-ink/20 px-4 py-3 text-sm w-full focus:outline-none focus:border-brass"
-          />
-          <p className="text-xs text-ink/50 pt-2">
-            Con estos datos crearemos su cuenta en el portal de cliente, donde podrá ver esta cita,
-            los documentos compartidos y el enlace de la videollamada.
-          </p>
-        </div>
-      )}
-
-      {/* Step 3: summary + pay */}
-      {step === 3 && (
-        <div className="bg-ink text-paper p-6">
-          <p className="font-display text-lg mb-4">Resumen de su consulta</p>
-          <dl className="space-y-2 text-sm mb-6">
-            <div className="flex justify-between border-b border-paper/10 pb-2">
-              <dt className="text-paper/50">Servicio</dt><dd>{service?.name}</dd>
-            </div>
-            <div className="flex justify-between border-b border-paper/10 pb-2">
-              <dt className="text-paper/50">Modalidad</dt><dd>{modality === 'virtual' ? 'Videollamada' : 'Presencial'}</dd>
-            </div>
-            <div className="flex justify-between border-b border-paper/10 pb-2">
-              <dt className="text-paper/50">Fecha</dt><dd>{date} · {time}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-paper/50">Total</dt>
-              <dd className="font-mono">${service?.price.toLocaleString('es-CO')} COP</dd>
-            </div>
-          </dl>
-          {error && <p className="text-wine bg-wine-bg text-sm px-3 py-2 mb-3">{error}</p>}
-          <button
-            onClick={handlePay}
-            disabled={loading}
-            className="w-full bg-brass text-ink py-3 text-sm font-medium hover:bg-brass-dark transition-colors disabled:opacity-40"
-          >
-            {loading ? 'Redirigiendo a Mercado Pago…' : 'Pagar y confirmar cita'}
-          </button>
-        </div>
-      )}
-
-      {/* Nav buttons */}
-      {step < 3 && (
-        <div className="flex justify-between mt-10">
-          <button
-            onClick={back} disabled={step === 0}
-            className="text-sm px-5 py-2.5 border border-ink/20 disabled:opacity-0"
-          >
-            Atrás
-          </button>
-          <button
-            onClick={next} disabled={!stepValid[step]}
-            className="text-sm px-6 py-2.5 bg-ink text-paper disabled:opacity-30"
-          >
-            Continuar
-          </button>
-        </div>
-      )}
-      {step === 3 && (
-        <button onClick={back} className="text-sm px-5 py-2.5 border border-ink/20 mt-6">
-          Atrás
-        </button>
-      )}
     </div>
   )
 }

@@ -1,4 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
+import { useRender } from "@base-ui/react/use-render"
+import { mergeProps } from "@base-ui/react/merge-props"
 import { cva } from "class-variance-authority";
 import { cn } from "cn"
 
@@ -39,16 +41,34 @@ const buttonVariants = cva(
   }
 )
 
+// Un "botón" que en realidad navega (<a> o <Link>) debe seguir siendo un enlace
+// para lectores de pantalla y para abrirse en otra pestaña: no usamos
+// ButtonPrimitive (que le añade role="button") sino solo los estilos.
+function LinkButton({ className, render, ...props }) {
+  return useRender({
+    render,
+    props: mergeProps({ "data-slot": "button", className }, props),
+  })
+}
+
 function Button({
   className,
   variant = "default",
   size = "default",
+  render,
+  nativeButton,
   ...props
 }) {
+  const classes = cn(buttonVariants({ variant, size, className }))
+  if (render && nativeButton === undefined) {
+    return <LinkButton className={classes} render={render} {...props} />
+  }
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      render={render}
+      nativeButton={nativeButton ?? true}
+      className={classes}
       {...props}
     />
   )

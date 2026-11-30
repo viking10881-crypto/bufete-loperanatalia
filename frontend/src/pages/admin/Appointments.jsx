@@ -1,11 +1,49 @@
-import { useEffect, useState } from 'react'
-import { Video, MapPin, ExternalLink, Mail, MessageCircle } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { CalendarX2, ExternalLink, Mail, MapPin, MessageCircle, Search, Video } from 'lucide-react'
 import { fetchAppointments } from '../../lib/api'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import PageHeader from '@/components/shared/PageHeader'
+import StatusBadge from '@/components/shared/StatusBadge'
+import EmptyState from '@/components/shared/EmptyState'
+import ErrorAlert from '@/components/shared/ErrorAlert'
+import TableSkeleton from '@/components/shared/TableSkeleton'
+import { formatDate, initials } from '@/lib/format'
 
-const FILTERS = ['todas', 'virtual', 'presencial']
+const FILTERS = [
+  { value: 'todas', label: 'Todas' },
+  { value: 'virtual', label: 'Virtual' },
+  { value: 'presencial', label: 'Presencial' },
+]
+
+function IconLink({ href, label, children, external }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            render={<a href={href} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})} />}
+          />
+        }
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 export default function Appointments() {
   const [filter, setFilter] = useState('todas')
+  const [query, setQuery] = useState('')
   const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -17,100 +55,116 @@ export default function Appointments() {
       .finally(() => setLoading(false))
   }, [])
 
-  const filtered = appointments.filter((a) => filter === 'todas' || a.modality === filter)
+  const counts = useMemo(() => ({
+    todas: appointments.length,
+    virtual: appointments.filter((a) => a.modality === 'virtual').length,
+    presencial: appointments.filter((a) => a.modality === 'presencial').length,
+  }), [appointments])
+
+  const q = query.trim().toLowerCase()
+  const filtered = appointments.filter(
+    (a) =>
+      (filter === 'todas' || a.modality === filter) &&
+      (!q || `${a.client} ${a.service}`.toLowerCase().includes(q))
+  )
 
   return (
     <div>
-      <p className="font-mono text-xs tracking-[0.25em] text-brass uppercase mb-2">Agenda</p>
-      <h1 className="font-display text-3xl mb-8">Citas</h1>
+      <PageHeader eyebrow="Agenda" title="Citas" description="Consulte, filtre y contacte a los clientes con cita registrada." />
 
-      {error && <p className="text-wine bg-wine-bg text-sm px-4 py-3 mb-6">{error}</p>}
+      <ErrorAlert className="mb-6">{error}</ErrorAlert>
 
-      <div className="flex gap-2 mb-6">
-        {FILTERS.map((f) => (
-          <button
-            key={f} onClick={() => setFilter(f)}
-            className={`text-sm px-4 py-2 border capitalize transition-colors ${
-              filter === f ? 'bg-ink text-paper border-ink' : 'border-ink/20 hover:border-ink/40'
-            }`}
-          >
-            {f}
-          </button>
-        ))}
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs value={filter} onValueChange={setFilter}>
+          <TabsList>
+            {FILTERS.map((f) => (
+              <TabsTrigger key={f.value} value={f.value} className="px-3">
+                {f.label}
+                <span className="rounded-full bg-ink/5 px-1.5 text-[10px] tabular-nums">{counts[f.value]}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <div className="relative sm:w-64">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar cliente o servicio"
+            className="h-9 bg-card pl-8"
+            aria-label="Buscar citas"
+          />
+        </div>
       </div>
 
-      <div className="bg-white border border-ink/10">
+      <Card className="py-0">
         {loading ? (
-          <p className="text-sm text-ink/50 px-5 py-6">Cargando…</p>
+          <TableSkeleton />
         ) : filtered.length === 0 ? (
-          <p className="text-sm text-ink/40 px-5 py-6">No hay citas para este filtro.</p>
+          <EmptyState icon={CalendarX2} title="No hay citas para mostrar" description="Pruebe con otro filtro o término de búsqueda." />
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-ink/50 border-b border-ink/10">
-                <th className="px-5 py-3 font-normal">Cliente</th>
-                <th className="px-5 py-3 font-normal">Servicio</th>
-                <th className="px-5 py-3 font-normal">Fecha</th>
-                <th className="px-5 py-3 font-normal">Modalidad</th>
-                <th className="px-5 py-3 font-normal">Estado</th>
-                <th className="px-5 py-3 font-normal">Contactar</th>
-                <th className="px-5 py-3 font-normal"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ink/10">
+          <Table>
+            <TableHeader className="bg-secondary/60">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="pl-5">Cliente</TableHead>
+                <TableHead>Servicio</TableHead>
+                <TableHead>Fecha</TableHead>
+                <TableHead>Modalidad</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead>Contactar</TableHead>
+                <TableHead className="pr-5 text-right">Reunión</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {filtered.map((a) => (
-                <tr key={a.id}>
-                  <td className="px-5 py-4">{a.client}</td>
-                  <td className="px-5 py-4 text-ink/60">{a.service}</td>
-                  <td className="px-5 py-4 font-mono text-xs">{a.date} · {a.time}</td>
-                  <td className="px-5 py-4">
-                    <span className="flex items-center gap-2 text-ink/60">
-                      {a.modality === 'virtual' ? <Video size={14} /> : <MapPin size={14} />}
+                <TableRow key={a.id}>
+                  <TableCell className="py-3 pl-5">
+                    <div className="flex items-center gap-3">
+                      <Avatar size="sm">
+                        <AvatarFallback className="bg-secondary text-[10px]">{initials(a.client)}</AvatarFallback>
+                      </Avatar>
+                      <span className="font-medium">{a.client}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{a.service}</TableCell>
+                  <TableCell className="font-mono text-xs">{formatDate(a.date)} · {a.time}</TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-1.5 text-muted-foreground capitalize">
+                      {a.modality === 'virtual' ? <Video className="size-3.5" /> : <MapPin className="size-3.5" />}
                       {a.modality}
                     </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <span className={`text-xs px-2.5 py-1 rounded-full ${
-                      a.status === 'pagado' ? 'bg-olive-bg text-olive' : 'bg-wine-bg text-wine'
-                    }`}>
-                      {a.status}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3 text-ink/40">
+                  </TableCell>
+                  <TableCell><StatusBadge status={a.status} /></TableCell>
+                  <TableCell>
+                    <div className="flex items-center text-muted-foreground">
                       {a.email && (
-                        <a href={`mailto:${a.email}`} title="Enviar correo" className="hover:text-ink">
-                          <Mail size={15} />
-                        </a>
+                        <IconLink href={`mailto:${a.email}`} label="Enviar correo"><Mail /></IconLink>
                       )}
                       {a.phone && (
-                        <a
-                          href={`https://wa.me/${a.phone.replace(/\D/g, '')}`}
-                          target="_blank" rel="noreferrer" title="Escribir por WhatsApp" className="hover:text-ink"
-                        >
-                          <MessageCircle size={15} />
-                        </a>
+                        <IconLink href={`https://wa.me/${a.phone.replace(/\D/g, '')}`} label="Escribir por WhatsApp" external>
+                          <MessageCircle />
+                        </IconLink>
                       )}
+                      {!a.email && !a.phone && <span className="text-xs">—</span>}
                     </div>
-                  </td>
-                  <td className="px-5 py-4 text-right">
+                  </TableCell>
+                  <TableCell className="pr-5 text-right">
                     {a.modality === 'virtual' && a.meetLink ? (
-                      <a
-                        href={a.meetLink} target="_blank" rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs bg-ink text-paper px-3 py-2 hover:bg-ink-light transition-colors"
-                      >
-                        <Video size={13} /> Conectarme <ExternalLink size={11} />
-                      </a>
+                      <Button size="sm" render={<a href={a.meetLink} target="_blank" rel="noreferrer" />}>
+                        <Video /> Conectarme <ExternalLink />
+                      </Button>
                     ) : a.modality === 'virtual' ? (
-                      <span className="text-xs text-ink/30">Sin pagar aún</span>
-                    ) : null}
-                  </td>
-                </tr>
+                      <span className="text-xs text-muted-foreground">Sin pagar aún</span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">En oficina</span>
+                    )}
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
-      </div>
+      </Card>
     </div>
   )
 }
